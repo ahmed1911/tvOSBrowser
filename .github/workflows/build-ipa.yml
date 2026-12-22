@@ -1,0 +1,32 @@
+name: IPA bauen
+
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: App ohne Signatur bauen
+        run: |
+          xcodebuild -project _Project/Browser.xcodeproj -target Browser \
+            -configuration Release -sdk appletvos \
+            CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build"
+
+      - name: IPA packen
+        run: |
+          mkdir Payload
+          cp -R build/Release-appletvos/Browser.app Payload/
+          plutil -extract UIApplicationSceneManifest json -o - Payload/Browser.app/Info.plist
+          zip -qry tvOSBrowser.ipa Payload
+          ls -lh tvOSBrowser.ipa
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: tvOSBrowser
+          path: tvOSBrowser.ipa
+          if-no-files-found: error
